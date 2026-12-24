@@ -1,9 +1,11 @@
 import { createMcpHandler } from "mcp-handler";
 import {
+  GetDailyIssuesInputSchema,
   GetEditorialInputSchema,
   ListMediaOutletsInputSchema,
   SearchEditorialsInputSchema,
 } from "@/lib/schemas/editorial";
+import { getDailyIssues } from "@/lib/tools/getDailyIssues";
 import { getEditorial } from "@/lib/tools/getEditorial";
 import { listMediaOutlets } from "@/lib/tools/listMediaOutlets";
 import { searchEditorials } from "@/lib/tools/searchEditorials";
@@ -81,6 +83,40 @@ Error Handling:
     );
 
     server.registerTool(
+      "get_daily_issues",
+      {
+        title: "Get Daily Issues",
+        description: `Get the day's top 3 issues (오늘의 쟁점 3개) across Korean newspaper editorials, each with a summary and the editorials behind it.
+
+Use this for "what are today's editorials about", "오늘의 쟁점", "오늘 사설 정리", or the issues of a past day. For a specific keyword, use search_editorials instead.
+
+Args:
+  - date (string, optional): YYYY-MM-DD (KST). Omit for the most recent analysis
+  - response_format ('markdown' | 'json'): default 'markdown'
+
+Returns: the analysis date, the outlets covered, and the issues in order — each with a title, a summary comparing how outlets argue, and its editorials (title, media, link). Pass a link to get_editorial for the full text.
+
+Good to know:
+  - A new analysis lands around 06:20 KST, Monday to Saturday. There is none on Sundays. Without a date, check the returned date: before 06:20 or on a Sunday it is an earlier day's (is_today is false in json).
+  - Coverage starts 2025-05-03. The issues draw on 7 national dailies (경향신문, 동아일보, 조선일보, 중앙일보, 한겨레, 한국경제, 한국일보), not on every outlet search_editorials covers.
+  - Issue grouping and summaries are AI-generated. Check the original editorial before quoting.
+
+Error Handling:
+  - When the date has no analysis, returns a message naming the closest earlier date that has one.`,
+        inputSchema: GetDailyIssuesInputSchema,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      async (params) => ({
+        content: [{ type: "text", text: await getDailyIssues(params) }],
+      }),
+    );
+
+    server.registerTool(
       "list_media_outlets",
       {
         title: "List Media Outlets",
@@ -110,7 +146,7 @@ Returns: outlets sorted by editorial count, descending, plus the total number of
   },
 );
 
-// Fully open — no auth gate. The underlying `editorial` table only grants a
-// public SELECT RLS policy anyway, so this exposes nothing that isn't
-// already readable with the anon key.
+// Fully open — no auth gate. The underlying `editorial` and issue-analysis
+// tables only grant a public SELECT RLS policy anyway, so this exposes nothing
+// that isn't already readable with the anon key.
 export { baseHandler as GET, baseHandler as POST };

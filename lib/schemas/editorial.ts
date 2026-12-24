@@ -77,3 +77,14 @@ export const ListMediaOutletsInputSchema = z
   .strict();
 
 export type ListMediaOutletsInput = z.infer<typeof ListMediaOutletsInputSchema>;
+
+export const GetDailyIssuesInputSchema = z
+  .object({
+    date: isoDate
+      .optional()
+      .describe("Day to read, YYYY-MM-DD (KST). Omit for the most recent analysis."),
+    response_format: responseFormatField,
+  })
+  .strict();
+
+export type GetDailyIssuesInput = z.infer<typeof GetDailyIssuesInputSchema>;

@@ -23,4 +23,7 @@ export const EDITORIAL_TABLE = "editorial";
  */
 export const EDITORIAL_DEDUPED_VIEW = "editorial_deduped";
 
+/** One row per run of the daily issue analysis; topics and their editorials hang off it. */
+export const ISSUE_ANALYSIS_TABLE = "news_analysis";
+
 export const KST_TIME_ZONE = "Asia/Seoul";

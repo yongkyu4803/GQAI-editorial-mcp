@@ -74,6 +74,24 @@ Full text of one editorial by `id` or `link` (`id` wins if both are given), with
 title, outlet, date, and link. Bodies over 25,000 characters are truncated and
 flagged `truncated: true`.
 
+### `get_daily_issues`
+
+The day's top 3 issues across editorials, each with a summary and the editorials
+behind it.
+
+| Input | Description |
+|---|---|
+| `date` | `YYYY-MM-DD`, KST. Omit for the most recent analysis |
+
+- Reads `news_analysis` → `analysis_topic` → `analysis_article`. A separate
+  pipeline writes these around 06:20 KST, Monday to Saturday; this server only reads.
+- The day is the KST day of `analyzed_at`. The date inside `news_analysis.query`
+  is wrong on some older rows and is ignored.
+- If a day was analyzed more than once, the run covering the most editorials wins,
+  then the latest.
+- Coverage starts 2025-05-03 and draws on 7 national dailies, not every outlet.
+- Grouping and summaries are AI-generated.
+
 ### `list_media_outlets`
 
 Every outlet name with its editorial count, plus the total.
@@ -81,8 +99,8 @@ Every outlet name with its editorial count, plus the total.
 ## Why it's safe to expose openly
 
 - No auth gate on the MCP endpoint itself — anyone with the URL can call it.
-- That's fine here because the `editorial` table's only RLS policy
-  (`editorial_public_select`) grants `SELECT` to `anon`/`authenticated` — the
+- That's fine here because the only RLS policies on `editorial`, `news_analysis`,
+  `analysis_topic`, and `analysis_article` grant `SELECT` to `anon`/`authenticated` — the
   app can never write, and it exposes nothing that isn't already readable
   with the public anon key.
 - The `editorial_deduped` view the app searches is `security_invoker`, so it is

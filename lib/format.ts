@@ -1,5 +1,5 @@
 import { CHARACTER_LIMIT, KST_TIME_ZONE, SNIPPET_LENGTH } from "./constants";
-import type { EditorialDetail, EditorialRow, EditorialSummary, MediaOutletCount } from "./types";
+import type { DailyIssues, EditorialDetail, EditorialRow, EditorialSummary, IssueAnalysisRow, MediaOutletCount } from "./types";
 
 export enum ResponseFormat {
   MARKDOWN = "markdown",
@@ -140,4 +140,63 @@ export function formatMediaOutletsMarkdown(outlets: MediaOutletCount[], totalRow
 
 export function formatMediaOutletsJson(outlets: MediaOutletCount[], totalRows: number): string {
   return JSON.stringify({ total_rows: totalRows, outlet_count: outlets.length, outlets }, null, 2);
+}
+
+/** KST calendar day of a timestamp as YYYY-MM-DD. */
+export function toKstDay(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: KST_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+export function toDailyIssues(row: IssueAnalysisRow, today: string): DailyIssues {
+  const date = toKstDay(row.analyzed_at);
+  const issues = [...row.analysis_topic]
+    .sort((a, b) => a.topic_number - b.topic_number)
+    .map((topic) => ({
+      number: topic.topic_number,
+      title: topic.topic_title,
+      summary: topic.topic_summary ?? "",
+      editorials: [...topic.analysis_article]
+        .sort((a, b) => a.article_number - b.article_number)
+        .map(({ title, media, pubdate, link }) => ({ title, media, published_at: pubdate, link })),
+    }));
+  const editorials = issues.flatMap((issue) => issue.editorials);
+  return {
+    date,
+    is_today: date === today,
+    analyzed_at: row.analyzed_at,
+    editorial_count: editorials.length,
+    media: [...new Set(editorials.map((item) => item.media))].sort(),
+    issues,
+  };
+}
+
+export function formatDailyIssuesMarkdown(daily: DailyIssues): string {
+  const lines = [
+    `# ${daily.date} 사설 쟁점 ${daily.issues.length}개`,
+    "",
+    `- **분석한 사설**: ${daily.editorial_count}건`,
+    `- **언론사**: ${daily.media.join(", ")} (${daily.media.length}곳)`,
+    "",
+  ];
+  for (const issue of daily.issues) {
+    lines.push(`## ${issue.number}. ${issue.title}`, "", issue.summary, "");
+    for (const item of issue.editorials) {
+      lines.push(`- [${item.media}] ${item.title} — ${item.link}`);
+    }
+    lines.push("");
+  }
+  lines.push(
+    "> 쟁점 분류와 요약은 AI가 자동으로 만든 것입니다. 인용하기 전에 원문을 확인하세요.",
+    "> 사설 전문은 `get_editorial`에 link를 전달하면 볼 수 있습니다.",
+  );
+  return lines.join("\n");
+}
+
+export function formatDailyIssuesJson(daily: DailyIssues): string {
+  return JSON.stringify(daily, null, 2);
 }
