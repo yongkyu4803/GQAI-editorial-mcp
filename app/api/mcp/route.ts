@@ -5,6 +5,7 @@ import {
   ListMediaOutletsInputSchema,
   SearchEditorialsInputSchema,
 } from "@/lib/schemas/editorial";
+import { withUsage } from "@/lib/services/usage";
 import { getDailyIssues } from "@/lib/tools/getDailyIssues";
 import { getEditorial } from "@/lib/tools/getEditorial";
 import { listMediaOutlets } from "@/lib/tools/listMediaOutlets";
@@ -149,4 +150,10 @@ Returns: outlets sorted by editorial count, descending, plus the total number of
 // Fully open — no auth gate. The underlying `editorial` and issue-analysis
 // tables only grant a public SELECT RLS policy anyway, so this exposes nothing
 // that isn't already readable with the anon key.
-export { baseHandler as GET, baseHandler as POST };
+const recordedHandler = withUsage(
+  "editorial",
+  ["search_editorials", "get_editorial", "get_daily_issues", "list_media_outlets"],
+  baseHandler,
+);
+
+export { recordedHandler as GET, recordedHandler as POST };
