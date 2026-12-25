@@ -72,8 +72,11 @@ function bodyFailed(text: string): boolean {
     try {
       const data: unknown = JSON.parse(payload);
       return (Array.isArray(data) ? data : [data]).some(
-        (m: { error?: unknown; result?: { isError?: unknown } } | null) =>
-          Boolean(m?.error) || m?.result?.isError === true
+        (m: { error?: unknown; result?: { isError?: unknown; content?: { text?: unknown }[] } } | null) =>
+          Boolean(m?.error) ||
+          m?.result?.isError === true ||
+          // 이 서버의 도구는 오류를 isError 없이 "Error: …" 문장으로 돌려준다.
+          String(m?.result?.content?.[0]?.text ?? "").startsWith("Error:")
       );
     } catch {
       return false;
